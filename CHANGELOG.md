@@ -25,6 +25,8 @@
 
 ### Improvements
 
+- test: |E2E| 为 iOS Safari 输入框聚焦缩放修复添加回归测试，验证移动端触控视口下表单控件字号 ≥ 16px
+
 ## v1.8.0
 
 ### Features

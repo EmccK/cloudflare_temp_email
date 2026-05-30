@@ -25,6 +25,8 @@
 
 ### Improvements
 
+- test: |E2E| Add regression test for the iOS Safari input focus zoom fix, verifying form controls use font-size >= 16px on mobile touch viewports
+
 ## v1.8.0
 
 ### Features
