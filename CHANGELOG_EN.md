@@ -10,6 +10,7 @@
 
 ### Features
 
+- feat: |Frontend| Add a "Custom" address creation entry to the single-user frontend: specify the address name, pick a domain, and opt into a random subdomain for domains allowed by `RANDOM_SUBDOMAIN_DOMAINS`, with a live address preview; names are pre-filtered with the backend `ADDRESS_CHECK_REGEX`, and creation falls back to server-side random naming when `DISABLE_CUSTOM_ADDRESS_NAME` is enabled
 - feat: |Frontend| Rebuild the frontend as a minimal single-user temporary mailbox: entering the global access password (`PASSWORDS`) automatically creates and opens a temporary mailbox, the inbox becomes an accordion list that expands in place on click, keeping send mail/sendbox, attachment viewing and download, multi-address switching, and dark mode; remove the admin panel, user account system, Telegram mini app, i18n (now Chinese only), Turnstile, the S3 attachment management page, PWA, ad slots, and browser fingerprint reporting, reducing the frontend from 60+ source files to 18
 - feat: |Frontend| Add `DISABLE_SHOW_GITHUB_FOR_USER` to hide the Header GitHub/version entry from normal users while keeping it visible to admin users (issue #1041)
 - feat: |Frontend| Upgrade the address credential dialog to "Address Credentials & Connection Methods" and reuse it for both normal users and admin-created addresses; support showing AI Agent access via `ENABLE_AGENT_EMAIL_INFO` and SMTP/IMAP client settings via `SMTP_IMAP_PROXY_CONFIG`

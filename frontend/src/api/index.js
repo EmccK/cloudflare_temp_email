@@ -64,6 +64,11 @@ const getOpenSettings = async () => {
             enableUserCreateEmail: res["enableUserCreateEmail"] || false,
             enableUserDeleteEmail: res["enableUserDeleteEmail"] || false,
             enableSendMail: res["enableSendMail"] || false,
+            disableCustomAddressName: res["disableCustomAddressName"] || false,
+            addressRegex: res["addressRegex"] || "",
+            minAddressLen: res["minAddressLen"] || 1,
+            maxAddressLen: res["maxAddressLen"] || 30,
+            randomSubdomainDomains: res["randomSubdomainDomains"] || [],
         });
     } finally {
         openSettings.value.fetched = true;

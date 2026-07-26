@@ -24,6 +24,13 @@ export const useGlobalState = createGlobalState(
             enableUserCreateEmail: false,
             enableUserDeleteEmail: false,
             enableSendMail: false,
+            // 允许自定义地址名称（后端 DISABLE_CUSTOM_ADDRESS_NAME 的反面）
+            disableCustomAddressName: false,
+            addressRegex: '',
+            minAddressLen: 1,
+            maxAddressLen: 30,
+            /** @type {string[]} 支持随机二级域名的域名白名单 */
+            randomSubdomainDomains: [],
         })
         const settings = ref({
             fetched: false,

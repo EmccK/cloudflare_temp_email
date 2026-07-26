@@ -10,6 +10,7 @@
 
 ### Features
 
+- feat: |Frontend| 单人自用前端新增「自定义」建址入口：可指定地址名称、选择域名，并对 `RANDOM_SUBDOMAIN_DOMAINS` 白名单内的域名勾选随机二级域名，附实时地址预览；名称按后端 `ADDRESS_CHECK_REGEX` 预过滤，`DISABLE_CUSTOM_ADDRESS_NAME` 开启时自动降级为服务端随机命名
 - feat: |Frontend| 重构为单人自用的极简临时邮箱：输入全局访问密码（`PASSWORDS`）后自动创建并进入临时邮箱，收件箱改为点击标题就地展开的手风琴列表，保留发信/发件箱、邮件附件查看下载、多地址切换与深色模式；移除管理后台、用户账号系统、Telegram 小程序、多语言（改为纯中文）、Turnstile、S3 附件管理页、PWA、广告位与浏览器指纹上报，前端源码从 60+ 文件精简至 18 个
 - feat: |Frontend| 新增 `DISABLE_SHOW_GITHUB_FOR_USER` 配置，可仅对普通用户隐藏 Header 的 GitHub/版本入口，admin 仍可见（issue #1041）
 - feat: |Frontend| 将邮箱地址凭证弹窗升级为“地址凭证与连接方式”，复用普通用户与 admin 创建邮箱结果弹窗；支持通过 `ENABLE_AGENT_EMAIL_INFO` 展示 AI Agent 接入信息，并通过 `SMTP_IMAP_PROXY_CONFIG` 展示 SMTP/IMAP 客户端连接信息

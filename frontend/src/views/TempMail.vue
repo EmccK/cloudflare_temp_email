@@ -1,7 +1,7 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import {
-  DarkModeFilled, LightModeFilled, RefreshFilled, ContentCopyFilled, AutorenewFilled
+  DarkModeFilled, LightModeFilled, RefreshFilled, ContentCopyFilled, AutorenewFilled, TuneFilled
 } from '@vicons/material'
 
 import { useGlobalState } from '../store'
@@ -51,20 +51,26 @@ const submitPassword = async () => {
   }
 }
 
-const createAddress = async () => {
+const createAddress = async ({ name = '', domain, enableRandomSubdomain = false } = {}) => {
   addressError.value = ''
   try {
     const res = await api.fetch('/api/new_address', {
       method: 'POST',
-      body: JSON.stringify({ name: '', domain: selectedDomain.value })
+      body: JSON.stringify({
+        name,
+        domain: domain || selectedDomain.value,
+        enableRandomSubdomain,
+      })
     })
     jwt.value = res.jwt
     if (!localAddressCache.value.includes(res.jwt)) {
       localAddressCache.value.push(res.jwt)
     }
     await api.getSettings()
+    return true
   } catch (error) {
     addressError.value = error.message || '创建地址失败'
+    return false
   }
 }
 
@@ -82,11 +88,75 @@ const setupAddress = async () => {
 }
 
 const changeAddress = async () => {
-  await createAddress()
-  if (!addressError.value) {
+  if (await createAddress()) {
     message.success('已换新地址')
     mailListRef.value?.reset()
   }
+}
+
+// 自定义地址
+const showCustom = ref(false)
+const customName = ref('')
+const customDomain = ref('')
+const customRandomSubdomain = ref(false)
+
+// 后端会用同样的正则过滤名称，这里先过滤好避免创建出与输入不一致的地址
+const nameRegex = computed(() => {
+  try {
+    if (openSettings.value.addressRegex) {
+      return new RegExp(openSettings.value.addressRegex, 'g')
+    }
+  } catch (error) {
+    console.error(error)
+  }
+  return /[^a-z0-9]/g
+})
+
+const canUseRandomSubdomain = computed(() =>
+  (openSettings.value.randomSubdomainDomains || []).includes(customDomain.value)
+)
+
+watch(canUseRandomSubdomain, (enabled) => {
+  if (!enabled) customRandomSubdomain.value = false
+})
+
+const customPreview = computed(() => {
+  const name = openSettings.value.disableCustomAddressName ? '(随机)' : (customName.value || '(随机)')
+  const domain = customRandomSubdomain.value ? `(随机).${customDomain.value}` : customDomain.value
+  return `${name}@${domain}`
+})
+
+const openCustom = () => {
+  customName.value = ''
+  customDomain.value = selectedDomain.value || openSettings.value.domains[0]?.value || ''
+  customRandomSubdomain.value = false
+  showCustom.value = true
+}
+
+// 返回 false 时 naive-ui 会阻止弹窗关闭，失败时留在弹窗内显示原因
+const submitCustom = async () => {
+  const name = openSettings.value.disableCustomAddressName
+    ? ''
+    : customName.value.trim().replace(nameRegex.value, '').toLowerCase()
+
+  if (!openSettings.value.disableCustomAddressName && name && name.length < openSettings.value.minAddressLen) {
+    message.error(`名称至少 ${openSettings.value.minAddressLen} 个字符`)
+    return false
+  }
+
+  if (!await createAddress({
+    name,
+    domain: customDomain.value,
+    enableRandomSubdomain: customRandomSubdomain.value,
+  })) {
+    message.error(addressError.value)
+    return false
+  }
+
+  selectedDomain.value = customDomain.value
+  message.success('地址已创建')
+  mailListRef.value?.reset()
+  return true
 }
 
 const copyAddress = async () => {
@@ -189,8 +259,6 @@ onMounted(async () => {
         </div>
 
         <n-flex justify="center" align="center" style="margin-top: 12px;" :wrap="true">
-          <n-select v-if="openSettings.domains.length > 1" v-model:value="selectedDomain"
-            :options="openSettings.domains" size="small" style="width: 180px;" />
           <n-popconfirm @positive-click="changeAddress">
             <template #trigger>
               <n-button tertiary size="small" :disabled="!openSettings.enableUserCreateEmail">
@@ -202,6 +270,12 @@ onMounted(async () => {
             </template>
             换新地址后，当前地址仍可在「切换地址」里找回。
           </n-popconfirm>
+          <n-button tertiary size="small" :disabled="!openSettings.enableUserCreateEmail" @click="openCustom">
+            <template #icon>
+              <n-icon :component="TuneFilled" />
+            </template>
+            自定义
+          </n-button>
           <n-button tertiary size="small" :loading="loading" @click="mailListRef?.refresh()">
             <template #icon>
               <n-icon :component="RefreshFilled" />
@@ -270,6 +344,35 @@ onMounted(async () => {
       </n-card>
     </template>
 
+    <n-modal v-model:show="showCustom" preset="dialog" title="新建自定义地址" positive-text="创建" negative-text="取消"
+      @positive-click="submitCustom" @negative-click="showCustom = false">
+      <n-form :show-feedback="false">
+        <n-form-item label="名称" label-placement="top">
+          <n-input-group>
+            <n-input v-if="!openSettings.disableCustomAddressName" v-model:value="customName" placeholder="留空则随机生成"
+              :maxlength="openSettings.maxAddressLen" show-count @keyup.enter="submitCustom" />
+            <n-input v-else value="由服务端随机生成" disabled />
+            <n-input-group-label>@</n-input-group-label>
+            <n-select v-model:value="customDomain" :options="openSettings.domains" :consistent-menu-width="false"
+              style="min-width: 140px;" />
+          </n-input-group>
+        </n-form-item>
+
+        <n-form-item v-if="canUseRandomSubdomain" label-placement="top" style="margin-top: 12px;">
+          <div>
+            <n-checkbox v-model:checked="customRandomSubdomain">使用随机二级域名</n-checkbox>
+            <p class="custom-tip">
+              地址形如 name@随机串.{{ customDomain }}，需要该域名已配置通配 MX 记录才能收信。
+            </p>
+          </div>
+        </n-form-item>
+
+        <n-alert type="info" :show-icon="false" :bordered="false" style="margin-top: 12px;">
+          将创建：{{ customPreview }}
+        </n-alert>
+      </n-form>
+    </n-modal>
+
     <n-modal v-model:show="showAddressCredential" preset="dialog" title="地址凭证">
       <p>凭证等同于该地址的密码，用于在其他设备上恢复此邮箱，请妥善保存。</p>
       <n-card embedded>
@@ -336,5 +439,11 @@ onMounted(async () => {
 .credential {
   word-break: break-all;
   font-size: 12px;
+}
+
+.custom-tip {
+  margin: 6px 0 0;
+  font-size: 12px;
+  opacity: 0.7;
 }
 </style>
