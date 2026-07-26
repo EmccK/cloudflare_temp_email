@@ -1,25 +1,17 @@
 <script setup>
 import { ref } from "vue";
-import { useScopedI18n } from '@/i18n/app'
 import { CloudDownloadRound, ReplyFilled, ForwardFilled, FullscreenRound } from '@vicons/material'
 import ShadowHtmlComponent from "./ShadowHtmlComponent.vue";
-import AiExtractInfo from "./AiExtractInfo.vue";
 import { getDownloadEmlUrl } from '../utils/email-parser';
 import { utcToLocalDate } from '../utils';
 import { useGlobalState } from '../store';
 
 const { preferShowTextMail, useIframeShowMail, useUTCDate, isDark } = useGlobalState();
 
-const { t } = useScopedI18n('components.MailContentRenderer')
-
 const props = defineProps({
   mail: {
     type: Object,
     required: true
-  },
-  showEMailTo: {
-    type: Boolean,
-    default: true
   },
   enableUserDeleteEmail: {
     type: Boolean,
@@ -29,11 +21,6 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
-  showSaveS3: {
-    type: Boolean,
-    default: false
-  },
-  // 回调函数 props
   onDelete: {
     type: Function,
     default: () => { }
@@ -46,75 +33,33 @@ const props = defineProps({
     type: Function,
     default: () => { }
   },
-  onSaveToS3: {
-    type: Function,
-    default: () => { }
-  }
 });
 
 const showTextMail = ref(preferShowTextMail.value);
 const showAttachments = ref(false);
-const curAttachments = ref([]);
-const attachmentLoding = ref(false);
 const showFullscreen = ref(false);
-
-const handleDelete = () => {
-  props.onDelete();
-};
-
-const handleViewAttachments = () => {
-  curAttachments.value = props.mail.attachments;
-  showAttachments.value = true;
-};
-
-const handleReply = () => {
-  props.onReply();
-};
-
-const handleForward = () => {
-  props.onForward();
-};
-
-
-const handleSaveToS3 = async (filename, blob) => {
-  attachmentLoding.value = true;
-  try {
-    await props.onSaveToS3(filename, blob);
-  } finally {
-    attachmentLoding.value = false;
-  }
-};
-
 </script>
 
 <template>
   <div class="mail-content-renderer">
-    <!-- 邮件信息标签 -->
     <n-space>
-      <n-tag type="info">
-        ID: {{ mail.id }}
+      <n-tag type="info" size="small">
+        {{ utcToLocalDate(mail.created_at, useUTCDate) }}
       </n-tag>
-      <n-tag type="info">
-        {{ utcToLocalDate(mail.created_at, useUTCDate.value) }}
-      </n-tag>
-      <n-tag type="info">
-        FROM: {{ mail.source }}
-      </n-tag>
-      <n-tag v-if="showEMailTo" type="info">
-        TO: {{ mail.address }}
+      <n-tag type="info" size="small">
+        来自: {{ mail.source }}
       </n-tag>
 
-      <!-- 操作按钮 -->
-      <n-popconfirm v-if="enableUserDeleteEmail" @positive-click="handleDelete">
+      <n-popconfirm v-if="enableUserDeleteEmail" @positive-click="onDelete">
         <template #trigger>
-          <n-button tertiary type="error" size="small">{{ t('delete') }}</n-button>
+          <n-button tertiary type="error" size="small">删除</n-button>
         </template>
-        {{ t('deleteMailTip') }}
+        确认删除这封邮件?
       </n-popconfirm>
 
       <n-button v-if="mail.attachments && mail.attachments.length > 0" size="small" tertiary type="info"
-        @click="handleViewAttachments">
-        {{ t('attachments') }}
+        @click="showAttachments = true">
+        附件 ({{ mail.attachments.length }})
       </n-button>
 
       <n-button tag="a" target="_blank" tertiary type="info" size="small" :download="mail.id + '.eml'"
@@ -122,39 +67,35 @@ const handleSaveToS3 = async (filename, blob) => {
         <template #icon>
           <n-icon :component="CloudDownloadRound" />
         </template>
-        {{ t('downloadMail') }}
+        下载原文
       </n-button>
 
-      <n-button v-if="showReply" size="small" tertiary type="info" @click="handleReply">
+      <n-button v-if="showReply" size="small" tertiary type="info" @click="onReply">
         <template #icon>
           <n-icon :component="ReplyFilled" />
         </template>
-        {{ t('reply') }}
+        回复
       </n-button>
 
-      <n-button v-if="showReply" size="small" tertiary type="info" @click="handleForward">
+      <n-button v-if="showReply" size="small" tertiary type="info" @click="onForward">
         <template #icon>
           <n-icon :component="ForwardFilled" />
         </template>
-        {{ t('forward') }}
+        转发
       </n-button>
 
       <n-button size="small" tertiary type="info" @click="showTextMail = !showTextMail">
-        {{ showTextMail ? t('showHtmlMail') : t('showTextMail') }}
+        {{ showTextMail ? '显示 HTML' : '显示纯文本' }}
       </n-button>
 
       <n-button size="small" tertiary type="info" @click="showFullscreen = true">
         <template #icon>
           <n-icon :component="FullscreenRound" />
         </template>
-        {{ t('fullscreen') }}
+        全屏
       </n-button>
     </n-space>
 
-    <!-- AI 提取信息 -->
-    <AiExtractInfo :metadata="mail.metadata" />
-
-    <!-- 邮件内容 -->
     <div class="mail-content" :class="{ 'dark-mode': isDark }">
       <pre v-if="showTextMail" class="mail-text">{{ mail.text }}</pre>
       <iframe v-else-if="useIframeShowMail" :srcdoc="mail.message" class="mail-iframe">
@@ -175,36 +116,21 @@ const handleSaveToS3 = async (filename, blob) => {
     </n-drawer-content>
   </n-drawer>
 
-  <!-- 附件模态框 -->
-  <n-modal v-model:show="showAttachments" preset="dialog" title="Dialog">
-    <template #header>
-      <div>{{ t('attachments') }}</div>
-    </template>
-    <n-spin v-model:show="attachmentLoding">
-      <n-list hoverable clickable>
-        <n-list-item v-for="row in curAttachments" v-bind:key="row.id">
-          <n-thing class="center" :title="row.filename">
-            <template #description>
-              <n-space>
-                <n-tag type="info">
-                  Size: {{ row.size }}
-                </n-tag>
-                <n-button v-if="showSaveS3" @click="handleSaveToS3(row.filename, row.blob)" ghost type="info"
-                  size="small">
-                  {{ t('saveToS3') }}
-                </n-button>
-              </n-space>
-            </template>
-          </n-thing>
-          <template #suffix>
-            <n-button tag="a" target="_blank" tertiary type="info" size="small" :download="row.filename"
-              :href="row.url">
-              <n-icon :component="CloudDownloadRound" />
-            </n-button>
+  <n-modal v-model:show="showAttachments" preset="dialog" title="附件">
+    <n-list hoverable clickable>
+      <n-list-item v-for="row in mail.attachments" v-bind:key="row.id">
+        <n-thing :title="row.filename">
+          <template #description>
+            <n-tag type="info" size="small">{{ row.size }}</n-tag>
           </template>
-        </n-list-item>
-      </n-list>
-    </n-spin>
+        </n-thing>
+        <template #suffix>
+          <n-button tag="a" target="_blank" tertiary type="info" size="small" :download="row.filename" :href="row.url">
+            <n-icon :component="CloudDownloadRound" />
+          </n-button>
+        </template>
+      </n-list-item>
+    </n-list>
   </n-modal>
 </template>
 
@@ -248,10 +174,6 @@ const handleSaveToS3 = async (filename, blob) => {
 .mail-html {
   width: 100%;
   height: 100%;
-}
-
-.center {
-  text-align: center;
 }
 
 .fullscreen-mail-content {

@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project Structure
 
 - **Backend**: `worker/` — Cloudflare Workers API using Hono framework. Entry: `worker/src/worker.ts`, APIs under `worker/src/*_api/`.
-- **Frontend**: `frontend/` — Vue 3 + Naive UI app deployed to Cloudflare Pages. Routes in `frontend/src/router/`.
+- **Frontend**: `frontend/` — Vue 3 + Naive UI 单页应用，部署到 Cloudflare Pages。单人自用形态：无路由、无多语言（纯中文）、无管理后台与用户系统。入口 `frontend/src/views/TempMail.vue`。
 - **Pages middleware**: `pages/functions/_middleware.js` — Routes API calls to Worker backend.
 - **Mail parser**: `mail-parser-wasm/` — Rust WASM email parser.
 - **SMTP/IMAP proxy**: `smtp_proxy_server/` — Python proxy server.
@@ -37,6 +37,8 @@ npm run test:down     # Clean up containers
 ```
 
 Test categories: `tests/api/` (API tests), `tests/browser/` (UI tests with Chromium), `tests/smtp-proxy/` (SMTP/IMAP proxy tests).
+
+**`tests/browser/` 当前整体失效**：这些用例针对重构前的多用户 UI（管理后台、用户登录、passkey、多语言路由），前端精简为单人自用形态后已无对应页面，需要单独一轮重写。`tests/api/` 与 `tests/smtp-proxy/` 不受影响。
 
 The Docker frontend serves over **HTTPS** (self-signed cert) with Vite proxy to worker — required for WebAuthn (`navigator.credentials`) and `crypto.subtle` which need a secure context. Browser tests use `ignoreHTTPSErrors: true`.
 
@@ -71,7 +73,19 @@ Cloudflare Email Worker entry: `email()` in `worker/src/email/index.ts`. Process
 
 ### Frontend State (`frontend/src/store/index.js`, `frontend/src/api/index.js`)
 
-Global state via VueUse `useStorage` for persistence. The `api` module wraps axios with auto-attached auth headers and fingerprinting. API base URL comes from `VITE_API_BASE` env var (empty = same origin).
+Global state via VueUse `useStorage` for persistence. The `api` module wraps axios and auto-attaches `x-custom-auth`（全局访问密码原文）与 `Authorization: Bearer <地址 JWT>`。API base URL comes from `VITE_API_BASE` env var (empty = same origin).
+
+### Frontend Flow (`frontend/src/views/TempMail.vue`)
+
+1. 拉 `/open_api/settings`（免密）判断 `needAuth`
+2. 需要密码时显示密码门，`POST /open_api/site_login` 校验（body 传 SHA-256 哈希），通过后把**密码原文**存入 localStorage 供 `x-custom-auth` 使用
+3. 已存密码在启动时用同一接口幂等重校验，失效则清空回到密码门
+4. 有地址 JWT 则拉 `/api/settings`，否则 `POST /api/new_address`（`name` 传空由后端随机生成）
+5. 多地址保存在 localStorage 的 `LocalAddressCache`（JWT 数组），切换即换 JWT 后 reload
+
+依赖的 worker 配置：`PASSWORDS`（密码门）、`ENABLE_USER_CREATE_EMAIL=true`（建址）、`DISABLE_ANONYMOUS_USER_CREATE_EMAIL` 须为 false（前端无用户系统，请求是匿名的）、不要启用 Turnstile（前端已移除该组件）。
+
+注意 `/api/mails` 与 `/api/sendbox` 仅在 `offset=0` 时返回真实 `count`，其余页返回 0，因此列表只在第一页更新总数。
 
 ## Coding Style
 

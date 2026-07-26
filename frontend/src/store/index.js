@@ -1,7 +1,6 @@
-import { computed, ref } from "vue";
+import { ref } from "vue";
 import {
-    createGlobalState, useStorage, useDark, useToggle,
-    useLocalStorage, useSessionStorage
+    createGlobalState, useStorage, useDark, useToggle, useSessionStorage
 } from '@vueuse/core'
 
 export const useGlobalState = createGlobalState(
@@ -9,65 +8,27 @@ export const useGlobalState = createGlobalState(
         const isDark = useDark()
         const toggleDark = useToggle(isDark)
         const loading = ref(false);
-        const announcement = useLocalStorage('announcement', '');
-        const useSimpleIndex = useLocalStorage('useSimpleIndex', false);
+        // 全局访问密码原文，校验通过后写入，每个请求作为 x-custom-auth 发送
+        const auth = useStorage('auth', '');
+        // 当前地址凭证
+        const jwt = useStorage('jwt', '');
+        // 本地保存的全部地址凭证，用于地址切换
+        const localAddressCache = useStorage('LocalAddressCache', []);
         const openSettings = ref({
             fetched: false,
             title: '',
-            announcement: '',
-            alwaysShowAnnouncement: false,
-            prefix: '',
-            addressRegex: '',
             needAuth: false,
-            adminContact: '',
-            enableUserCreateEmail: false,
-            disableAnonymousUserCreateEmail: false,
-            disableCustomAddressName: false,
-            enableUserDeleteEmail: false,
-            enableAutoReply: false,
-            enableIndexAbout: false,
-            /** @type {string[]} */
-            defaultDomains: [],
-            /** @type {string[]} */
-            randomSubdomainDomains: [],
+            prefix: '',
             /** @type {Array<{label: string, value: string}>} */
             domains: [],
-            copyright: 'Dream Hunter',
-            cfTurnstileSiteKey: '',
-            enableWebhook: false,
-            isS3Enabled: false,
+            enableUserCreateEmail: false,
+            enableUserDeleteEmail: false,
             enableSendMail: false,
-            showGithub: true,
-            showGithubForUser: true,
-            disableAdminPasswordCheck: false,
-            enableAddressPassword: false,
-            enableAgentEmailInfo: false,
-            smtpImapProxyConfig: {
-                smtp: {
-                    host: '',
-                    port: 8025,
-                    starttls: false,
-                },
-                imap: {
-                    host: '',
-                    port: 11143,
-                    starttls: false,
-                },
-            },
-            statusUrl: '',
-            enableGlobalTurnstileCheck: false,
         })
         const settings = ref({
             fetched: false,
-            send_balance: 0,
             address: '',
-            auto_reply: {
-                subject: '',
-                message: '',
-                enabled: false,
-                source_prefix: '',
-                name: '',
-            }
+            send_balance: 0,
         });
         const sendMailModel = useSessionStorage('sendMailModel', {
             fromName: "",
@@ -77,110 +38,28 @@ export const useGlobalState = createGlobalState(
             contentType: 'text',
             content: "",
         });
-        const showAuth = ref(false);
+        const mainTab = useSessionStorage('mainTab', 'mailbox');
         const showAddressCredential = ref(false);
-        const showAdminAuth = ref(false);
-        const auth = useStorage('auth', '');
-        const adminAuth = useStorage('adminAuth', '');
-        const jwt = useStorage('jwt', '');
-        const addressPassword = useSessionStorage('addressPassword', '');
-        const adminTab = useSessionStorage('adminTab', "account");
-        const adminMailTabAddress = ref("");
-        const adminSendBoxTabAddress = ref("");
-        const mailboxSplitSize = useStorage('mailboxSplitSize', 0.25);
-        const useIframeShowMail = useStorage('useIframeShowMail', false);
-        const preferShowTextMail = useStorage('preferShowTextMail', false);
-        const userJwt = useStorage('userJwt', '');
-        const preferredLocale = useStorage('preferredLocale', '');
-        const userTab = useSessionStorage('userTab', 'address_management');
-        const indexTab = useSessionStorage('indexTab', 'mailbox');
-        const globalTabplacement = useStorage('globalTabplacement', 'top');
-        const useSideMargin = useStorage('useSideMargin', true);
         const useUTCDate = useStorage('useUTCDate', false);
-        const autoRefresh = useStorage('autoRefresh', false);
-        const configAutoRefreshInterval = useStorage("configAutoRefreshInterval", 60);
-        const userOpenSettings = ref({
-            fetched: false,
-            enable: false,
-            enableMailVerify: false,
-            /** @type {{ clientID: string, name: string, icon?: string }[]} */
-            oauth2ClientIDs: [],
-        });
-        const userSettings = ref({
-            /** @type {boolean} */
-            fetched: false,
-            /** @type {string} */
-            user_email: '',
-            /** @type {number} */
-            user_id: 0,
-            /** @type {boolean} */
-            is_admin: false,
-            /** @type {string | null} */
-            access_token: null,
-            /** @type {string | null} */
-            new_user_token: null,
-            /** @type {null | {domains: string[] | undefined | null, role: string, prefix: string | undefined | null}} */
-            user_role: null,
-        });
-        const showAdminPage = computed(() =>
-            !!adminAuth.value
-            || userSettings.value.is_admin
-            || openSettings.value.disableAdminPasswordCheck
-        );
-        const telegramApp = ref(window.Telegram?.WebApp || {});
-        const isTelegram = ref(!!window.Telegram?.WebApp?.initData);
-        const _oauth2StateSession = useSessionStorage('userOauth2SessionState', '');
-        const _oauth2StateFallback = useStorage('userOauth2SessionState_fb', '');
-        const userOauth2SessionState = computed({
-            get: () => _oauth2StateSession.value || _oauth2StateFallback.value,
-            set: (v) => { _oauth2StateSession.value = v; _oauth2StateFallback.value = v; }
-        });
-        const _oauth2ClientIDSession = useSessionStorage('userOauth2SessionClientID', '');
-        const _oauth2ClientIDFallback = useStorage('userOauth2SessionClientID_fb', '');
-        const userOauth2SessionClientID = computed({
-            get: () => _oauth2ClientIDSession.value || _oauth2ClientIDFallback.value,
-            set: (v) => { _oauth2ClientIDSession.value = v; _oauth2ClientIDFallback.value = v; }
-        });
-        const browserFingerprint = ref('');
+        const preferShowTextMail = useStorage('preferShowTextMail', false);
+        const useIframeShowMail = useStorage('useIframeShowMail', false);
+        const autoRefreshInterval = useStorage('autoRefreshInterval', 60);
         return {
             isDark,
             toggleDark,
             loading,
-            settings,
-            sendMailModel,
-            announcement,
-            openSettings,
-            showAuth,
-            showAddressCredential,
             auth,
             jwt,
-            adminAuth,
-            showAdminAuth,
-            adminTab,
-            adminMailTabAddress,
-            adminSendBoxTabAddress,
-            mailboxSplitSize,
-            useIframeShowMail,
-            preferShowTextMail,
-            userJwt,
-            preferredLocale,
-            userTab,
-            indexTab,
-            userOpenSettings,
-            userSettings,
-            globalTabplacement,
-            useSideMargin,
+            localAddressCache,
+            openSettings,
+            settings,
+            sendMailModel,
+            mainTab,
+            showAddressCredential,
             useUTCDate,
-            autoRefresh,
-            configAutoRefreshInterval,
-            telegramApp,
-            isTelegram,
-            showAdminPage,
-            userOauth2SessionState,
-            userOauth2SessionClientID,
-            useSimpleIndex,
-            addressPassword,
-            browserFingerprint,
+            preferShowTextMail,
+            useIframeShowMail,
+            autoRefreshInterval,
         }
     },
 )

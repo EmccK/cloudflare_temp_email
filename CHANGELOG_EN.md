@@ -10,6 +10,7 @@
 
 ### Features
 
+- feat: |Frontend| Rebuild the frontend as a minimal single-user temporary mailbox: entering the global access password (`PASSWORDS`) automatically creates and opens a temporary mailbox, the inbox becomes an accordion list that expands in place on click, keeping send mail/sendbox, attachment viewing and download, multi-address switching, and dark mode; remove the admin panel, user account system, Telegram mini app, i18n (now Chinese only), Turnstile, the S3 attachment management page, PWA, ad slots, and browser fingerprint reporting, reducing the frontend from 60+ source files to 18
 - feat: |Frontend| Add `DISABLE_SHOW_GITHUB_FOR_USER` to hide the Header GitHub/version entry from normal users while keeping it visible to admin users (issue #1041)
 - feat: |Frontend| Upgrade the address credential dialog to "Address Credentials & Connection Methods" and reuse it for both normal users and admin-created addresses; support showing AI Agent access via `ENABLE_AGENT_EMAIL_INFO` and SMTP/IMAP client settings via `SMTP_IMAP_PROXY_CONFIG`
 - docs: |Random Subdomain| Clarify in the "Use Random Subdomain" frontend tip and the `subdomain` / `worker-vars` docs (zh & en) that receiving mail on `name@<random>.abc.com` requires a wildcard `*` MX record under the base domain in DNS, because Cloudflare Email Routing does not inherit the apex configuration onto subdomains (issue #1035)
